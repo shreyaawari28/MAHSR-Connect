@@ -1,0 +1,61 @@
+# Dependencies
+node_modules/
+mobile/node_modules/
+backend/node_modules/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+keystore.properties
+*.mobileprovision
+*serviceAccount*.json
+*credentials*.json
+
+# Expo & Metro
+.expo/
+mobile/.expo/
+.metro-health-check*
+expo-env.d.ts
+
+# Build & Coverage Outputs
+dist/
+build/
+coverage/
+web-build/
+backend/dist/
+mobile/dist/
+mobile/web-build/
+*.tsbuildinfo
+
+# Android / iOS Native Build Artifacts
+mobile/android/
+mobile/ios/
+*.apk
+*.aab
+*.ipa
+*.orig.*
+
+# Local Database Files
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs, Cache & OS
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+Thumbs.db
+.vscode/
+~$*.docx

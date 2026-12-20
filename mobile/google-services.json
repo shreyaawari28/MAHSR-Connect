@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "410123740918",
+    "project_id": "mahsr-connect-eb0b5",
+    "storage_bucket": "mahsr-connect-eb0b5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:410123740918:android:c628216868bf0fcc846ed7",
+        "android_client_info": {
+          "package_name": "com.mahsrconnect.passenger"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAEge1LpvBFDoiVjdVxk_DUWtmGYwFe5KQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
