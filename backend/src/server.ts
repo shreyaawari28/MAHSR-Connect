@@ -1,30 +1,22 @@
 import http from 'http';
 import { createApp } from './app';
 import { assertSecureProductionConfig, env } from './config/env';
-import { pool, verifyDatabaseConnection } from './db/pool';
-import { runMigrations } from './db/migrate';
-import { seedDatabase } from './db/seed';
+import { connectMongoDB, disconnectMongoDB } from './db/connection';
 import { initSocketServer } from './realtime/socketServer';
 import { outboxDispatcher } from './realtime/outbox';
-import { scheduledNotificationsService } from './modules/communication';
-import { getRailwayDataProvider } from './providers/railway';
 
 async function bootstrap() {
   assertSecureProductionConfig();
-  await verifyDatabaseConnection();
-  await runMigrations();
-  await seedDatabase();
+  await connectMongoDB();
 
   const app = createApp();
   const server = http.createServer(app);
   server.requestTimeout = 30000;
   server.headersTimeout = 35000;
   server.keepAliveTimeout = 65000;
-  const railwayProvider = getRailwayDataProvider();
+  const railwayProvider = null;
   initSocketServer(server);
   await outboxDispatcher.start();
-  scheduledNotificationsService.start();
-  await railwayProvider.startIngestion();
 
   server.listen(env.port, '0.0.0.0', () => {
     console.log(`[MAHSR Backend] Listening on http://0.0.0.0:${env.port}`);
@@ -33,11 +25,10 @@ async function bootstrap() {
 
   const shutdown = async () => {
     console.log('[MAHSR Backend] Shutting down gracefully...');
-    scheduledNotificationsService.stop();
-    await railwayProvider.stopIngestion();
+    void railwayProvider;
     await outboxDispatcher.stop();
     server.close(async () => {
-      await pool.end();
+      await disconnectMongoDB();
       process.exit(0);
     });
   };

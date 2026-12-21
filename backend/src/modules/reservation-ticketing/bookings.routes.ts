@@ -6,7 +6,7 @@ import {
 import { Router } from 'express';
 import { requireAuth, requireOperations } from '../../middleware/auth';
 import { requireUuidParam } from '../../middleware/validateParams';
-import { reservationService } from './reservation.service';
+import { mongoReservationService as reservationService } from './reservation.mongo.service';
 
 const router = Router();
 

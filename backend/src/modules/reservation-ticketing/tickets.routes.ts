@@ -2,7 +2,7 @@ import { validateTicketSchema } from '@pravaha/contracts/schemas';
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/auth';
 import { requireUuidParam } from '../../middleware/validateParams';
-import { reservationService } from './reservation.service';
+import { mongoReservationService as reservationService } from './reservation.mongo.service';
 
 const router = Router();
 

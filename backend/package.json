@@ -11,9 +11,19 @@
     "start": "node dist/server.js",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
+    "db:mongo:indexes": "tsx src/db/ensureIndexes.ts",
+    "db:mongo:seed": "tsx src/db/seed.mongo.ts",
+    "db:mongo:seed:demo": "tsx src/db/seed.mongo.ts --demo",
     "test": "node -e \"const fs=require('fs'),{execFileSync}=require('child_process');for(const f of fs.readdirSync('src/__tests__').filter(x=>x.endsWith('.test.ts')).sort()){console.log('>>> '+f);execFileSync(process.execPath,['node_modules/tsx/dist/cli.mjs','--test','--test-force-exit','src/__tests__/'+f],{stdio:'inherit'});}\"",
+    "test:mongo": "node -e \"const {execFileSync}=require('child_process');const files=['src/__tests__/mongodb.infra.test.ts','src/__tests__/mongodb.models.test.ts','src/__tests__/mongodb.phase2a.test.ts','src/__tests__/mongodb.phase2b.test.ts'];execFileSync(process.execPath,['node_modules/tsx/dist/cli.mjs','--test','--test-force-exit',...files],{stdio:'inherit'});\"",
     "pretypecheck": "npm run build:contracts",
     "typecheck": "tsc --noEmit"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "downloadDir": ".cache/mongodb-binaries",
+      "version": "8.0.6"
+    }
   },
   "dependencies": {
     "@clerk/backend": "^3.37.0",
@@ -28,7 +38,7 @@
     "google-auth-library": "^11.4.0",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mahsr-connect": "file:..",
+    "mongoose": "^9.13.6",
     "nodemailer": "^10.6.5",
     "pg": "^8.14.1",
     "socket.io": "^4.8.1",
@@ -37,12 +47,13 @@
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
     "@types/cors": "^2.8.17",
-    "@types/express": "^5.0.0",
+    "@types/express": "^4.17.21",
     "@types/jsonwebtoken": "^9.0.9",
     "@types/node": "^22.13.10",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.11.11",
     "@types/supertest": "^6.0.2",
+    "mongodb-memory-server": "^12.1.0",
     "supertest": "^7.0.0",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2"

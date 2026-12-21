@@ -409,6 +409,27 @@ export const LandingPage: React.FC = () => {
                       <span>12 Stations &bull; 508.2 km &bull; 320 km/h Live Telemetry</span>
                     </div>
 
+                    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => navigate('/passenger')}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                      >
+                        <span>Passenger Portal</span>
+                        <ArrowUpRight size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={handleOpenPortal}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                      >
+                        <span>Operations Portal</span>
+                        <ArrowUpRight size={15} />
+                      </button>
+                    </div>
+
                     <form className="landing-interior-search" onSubmit={handleTrackJourney} noValidate>
                       <input
                         ref={journeyInputRef}

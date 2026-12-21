@@ -6,6 +6,8 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 export const DEFAULT_JWT_SECRET = 'mahsr_dev_jwt_secret_change_in_production';
 export const DEFAULT_QR_SIGNING_SECRET = 'mahsr_dev_qr_hmac_secret_change_in_production';
 export const LOCAL_DEV_DATABASE_URL = 'postgresql://postgres@localhost:5432/mahsr_connect';
+export const DEFAULT_MONGODB_DB_NAME = 'pravaha';
+export const DEFAULT_MONGODB_SERVER_SELECTION_TIMEOUT_MS = 10000;
 
 export function isRailwayRuntime(source: NodeJS.ProcessEnv = process.env): boolean {
   return Boolean(
@@ -63,12 +65,101 @@ export function resolveCorsOrigin(rawOrigin: string): string | string[] {
   return list.length <= 1 ? (list[0] ?? '*') : list;
 }
 
+export function isValidMongoUri(uri: string): boolean {
+  const trimmed = uri.trim();
+  if (!trimmed || trimmed.includes('${{')) return false;
+  if (!trimmed.startsWith('mongodb://') && !trimmed.startsWith('mongodb+srv://')) {
+    return false;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return Boolean(parsed.hostname && parsed.hostname.trim().length > 0);
+  } catch {
+    return false;
+  }
+}
+
+export function resolveMongoServerSelectionTimeoutMs(
+  source: NodeJS.ProcessEnv = process.env
+): number {
+  const raw = (source.MONGODB_SERVER_SELECTION_TIMEOUT_MS || '').trim();
+  if (!raw) return DEFAULT_MONGODB_SERVER_SELECTION_TIMEOUT_MS;
+  if (!/^\d+$/.test(raw)) return Number.NaN;
+  return parseInt(raw, 10);
+}
+
+export interface MongoConfigValues {
+  uri: string;
+  dbName: string;
+  serverSelectionTimeoutMs: number;
+}
+
+export function validateMongoConfig(
+  config: Partial<MongoConfigValues> = {
+    uri: env.mongodbUri,
+    dbName: env.mongodbDbName,
+    serverSelectionTimeoutMs: env.mongodbServerSelectionTimeoutMs,
+  },
+  options: { requireUri?: boolean; sourceEnv?: NodeJS.ProcessEnv } = {}
+): MongoConfigValues {
+  const uri = (config.uri ?? '').trim();
+  const dbName = (config.dbName ?? DEFAULT_MONGODB_DB_NAME).trim();
+  const timeoutMs =
+    config.serverSelectionTimeoutMs ?? DEFAULT_MONGODB_SERVER_SELECTION_TIMEOUT_MS;
+  const issues: string[] = [];
+
+  if (options.requireUri && !uri) {
+    issues.push('MONGODB_URI is required to connect to MongoDB');
+  } else if (uri) {
+    if (uri.includes('${{')) {
+      issues.push('MONGODB_URI contains an unresolved template placeholder (${{...}})');
+    } else if (!isValidMongoUri(uri)) {
+      issues.push(
+        'MONGODB_URI must be a valid mongodb:// or mongodb+srv:// connection string with a valid hostname'
+      );
+    } else if (
+      isRailwayRuntime(options.sourceEnv) &&
+      (options.sourceEnv?.NODE_ENV ?? env.nodeEnv) === 'production' &&
+      isLocalDatabaseHost(uri)
+    ) {
+      issues.push('MONGODB_URI cannot point to localhost inside Railway production runtime');
+    }
+  }
+
+  if (!dbName) {
+    issues.push('MONGODB_DB_NAME must not be empty');
+  } else if (/[/\\. "$*<>:|?]/.test(dbName)) {
+    issues.push('MONGODB_DB_NAME contains invalid MongoDB database name characters');
+  }
+
+  if (
+    typeof timeoutMs !== 'number' ||
+    !Number.isFinite(timeoutMs) ||
+    !Number.isInteger(timeoutMs) ||
+    timeoutMs < 100 ||
+    timeoutMs > 300000
+  ) {
+    issues.push(
+      'MONGODB_SERVER_SELECTION_TIMEOUT_MS must be an integer between 100 and 300000 ms'
+    );
+  }
+
+  if (issues.length > 0) {
+    throw new Error(`[MongoDB Config] Invalid configuration: ${issues.join('; ')}`);
+  }
+
+  return { uri, dbName, serverSelectionTimeoutMs: timeoutMs };
+}
+
 export const env = {
   port: parseInt(process.env.PORT || '4000', 10),
   nodeEnv: process.env.NODE_ENV || 'development',
   corsOrigin: resolveCorsOrigin(process.env.CORS_ORIGIN || '*'),
   publicWebUrl: (process.env.PUBLIC_WEB_URL || '').trim(),
   databaseUrl: resolveDatabaseUrl(process.env),
+  mongodbUri: (process.env.MONGODB_URI || '').trim(),
+  mongodbDbName: (process.env.MONGODB_DB_NAME || DEFAULT_MONGODB_DB_NAME).trim() || DEFAULT_MONGODB_DB_NAME,
+  mongodbServerSelectionTimeoutMs: resolveMongoServerSelectionTimeoutMs(process.env),
   jwtSecret: process.env.JWT_SECRET || DEFAULT_JWT_SECRET,
   qrSigningSecret:
     process.env.QR_SIGNING_SECRET || DEFAULT_QR_SIGNING_SECRET,

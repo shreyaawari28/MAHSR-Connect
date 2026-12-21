@@ -23,15 +23,24 @@ const tscCandidates = [
 ];
 const tscJs = tscCandidates.find((candidate) => fs.existsSync(candidate));
 
-function runTsc(tsconfigName) {
+const typecheckOnly = process.argv.includes('--typecheck');
+
+function runTsc(tsconfigName, extraArgs = []) {
   if (tscJs) {
-    execFileSync(process.execPath, [tscJs, '-p', tsconfigName], {
+    execFileSync(process.execPath, [tscJs, '-p', tsconfigName, ...extraArgs], {
       cwd: root,
       stdio: 'inherit',
     });
   } else {
-    execSync(`npx tsc -p ${tsconfigName}`, { cwd: root, stdio: 'inherit' });
+    const suffix = extraArgs.length > 0 ? ` ${extraArgs.join(' ')}` : '';
+    execSync(`npx tsc -p ${tsconfigName}${suffix}`, { cwd: root, stdio: 'inherit' });
   }
+}
+
+if (typecheckOnly) {
+  runTsc('tsconfig.cjs.json', ['--noEmit']);
+  runTsc('tsconfig.esm.json', ['--noEmit']);
+  process.exit(0);
 }
 
 runTsc('tsconfig.cjs.json');

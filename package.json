@@ -2,24 +2,28 @@
   "name": "mahsr-connect",
   "version": "1.0.0",
   "private": true,
-  "description": "MAHSR Connect — Integrated Digital Passenger Platform for Mumbai-Ahmedabad High-Speed Rail",
+  "description": "PRAVAHA (MAHSR Connect) — Unified MERN Railway Passenger & Operations Control Platform",
+  "engines": {
+    "node": ">=22.13.0 <23 || >=24.12.0"
+  },
   "scripts": {
-    "build:contracts": "npm --prefix packages/contracts run build",
+    "build:contracts": "node packages/contracts/scripts/build.mjs",
     "typecheck:contracts": "npm --prefix packages/contracts run typecheck",
     "dev:backend": "npm --prefix backend run dev",
     "backend": "npm --prefix backend run dev",
     "build:backend": "npm --prefix backend run build",
     "start:backend": "npm --prefix backend run start",
-    "db:migrate": "npm --prefix backend run db:migrate",
-    "db:seed": "npm --prefix backend run db:seed",
-    "test:backend": "npm --prefix backend test",
-    "start:mobile": "npm --prefix mobile run start",
-    "mobile": "adb reverse tcp:4000 tcp:4000 && adb shell am start -n com.mahsrconnect.passenger/.MainActivity",
-    "mobile:build": "npm --prefix mobile run build:android && adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk && adb reverse tcp:4000 tcp:4000",
+    "db:mongo:indexes": "npm --prefix backend run db:mongo:indexes",
+    "db:mongo:seed": "npm --prefix backend run db:mongo:seed",
+    "db:mongo:seed:demo": "npm --prefix backend run db:mongo:seed:demo",
+    "test:mongo": "npm --prefix backend run test:mongo",
     "dev:web": "npm --prefix web run dev",
     "build:web": "npm --prefix web run build",
+    "test:web": "npm --prefix web test",
     "typecheck:web": "npm --prefix web run typecheck",
-    "typecheck:mobile": "npm --prefix mobile run typecheck",
-    "typecheck:backend": "npm --prefix backend run typecheck"
+    "typecheck:backend": "npm --prefix backend run typecheck",
+    "build": "npm run build:contracts && npm run build:backend && npm run build:web",
+    "typecheck": "npm run typecheck:contracts && npm run typecheck:backend && npm run typecheck:web",
+    "test": "npm run test:web && npm run test:mongo"
   }
 }

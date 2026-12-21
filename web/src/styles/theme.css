@@ -2702,3 +2702,17 @@ textarea:focus-visible {
     transition: none !important;
   }
 }
+
+
+/* Unified Passenger Portal Responsive Rules */
+@media (max-width: 768px) {
+  .passenger-desktop-nav {
+    display: none !important;
+  }
+  .passenger-mobile-toggle {
+    display: inline-flex !important;
+  }
+  .hide-xs {
+    display: none;
+  }
+}

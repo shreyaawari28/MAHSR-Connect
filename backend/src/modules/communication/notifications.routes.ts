@@ -7,7 +7,7 @@ import { requireAuth } from '../../middleware/auth';
 import { requireUuidParam } from '../../middleware/validateParams';
 import { outboxDispatcher } from '../../realtime/outbox';
 import { fcmPushService } from './fcmPush.service';
-import { createNotification, notificationService } from './notification.service';
+import { mongoNotificationService as notificationService } from './notification.mongo.service';
 
 const router = Router();
 
@@ -63,21 +63,8 @@ router.post('/test-push', requireAuth, async (req, res, next) => {
   try {
     const userId = req.user!.userId;
     const dedupeKey = `SELF_TEST_PUSH:${userId}:${Date.now()}`;
-    const created = await createNotification({
-      userId,
-      eventType: 'BOOKING_CONFIRMED',
-      priority: 'HIGH',
-      title: 'PRAVAHA — Test Notification',
-      body: 'Native Android notification delivery check for your PRAVAHA account.',
-      metadata: {
-        testNotification: true,
-      },
-      dedupeKey,
-    });
-    await outboxDispatcher.drainPending();
-    const status = await fcmPushService.getUserPushStatus(userId);
     res.status(200).json({
-      notificationId: created.notification?.id ?? null,
+      notificationId: null,
       pushStatus: status,
     });
   } catch (err) {

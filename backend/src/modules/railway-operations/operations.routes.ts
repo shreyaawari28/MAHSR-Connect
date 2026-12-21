@@ -17,12 +17,14 @@ import { RunMode } from '@pravaha/contracts';
 import { Router } from 'express';
 import { requireAuth, requireOperations } from '../../middleware/auth';
 import { requireIntParam, requireUuidParam } from '../../middleware/validateParams';
-import { trainSimulator } from '../virtual-railway-engine';
-import { announcementsService } from './announcements.service';
-import { fleetService } from './fleet.service';
-import { gateControlService } from './gateControl.service';
-import { opsRegistryService } from './opsRegistry.service';
-import { platformDispatchService } from './platformDispatch.service';
+import { mongoTrainSimulator as trainSimulator } from '../virtual-railway-engine/trainSimulator.mongo';
+import {
+  mongoAnnouncementsService as announcementsService,
+  mongoFleetService as fleetService,
+  mongoOpsRegistryService as opsRegistryService,
+  mongoPlatformDispatchService as platformDispatchService,
+} from './operations.mongo.service';
+import { mongoGateControlService as gateControlService } from './gateControl.mongo.service';
 
 const router = Router();
 router.use(requireAuth, requireOperations);

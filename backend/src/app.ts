@@ -3,7 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env';
-import { pool } from './db/pool';
+import { checkMongoHealth } from './db/connection';
 import { errorHandler } from './middleware/errorHandler';
 import { apiRateLimiter, authRateLimiter } from './middleware/rateLimit';
 import { authRouter } from './modules/identity-access';
@@ -52,19 +52,22 @@ export function createApp() {
   app.use('/api', apiRateLimiter);
 
   app.get('/health', async (_req, res) => {
-    try {
-      await pool.query('SELECT 1');
+    const health = await checkMongoHealth();
+    if (health.healthy) {
       res.json({
         status: 'ok',
         service: 'mahsr-connect-backend',
         database: 'connected',
+        dbName: health.dbName,
+        latencyMs: health.latencyMs,
         timestamp: new Date().toISOString(),
       });
-    } catch {
+    } else {
       res.status(503).json({
         status: 'degraded',
         service: 'mahsr-connect-backend',
         database: 'disconnected',
+        error: health.error,
       });
     }
   });

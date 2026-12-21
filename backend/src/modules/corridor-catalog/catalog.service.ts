@@ -8,7 +8,19 @@ import {
   type CorridorStationGeometry,
 } from '@pravaha/contracts';
 import { getRailwayDataProvider } from '../../providers/railway';
-import { catalogRepository } from './catalog.repository';
+import { mongoCatalogRepository } from './catalog.mongo.repository';
+
+type CatalogRepoLike = Pick<
+  typeof mongoCatalogRepository,
+  | 'findAllStations'
+  | 'findStationByCode'
+  | 'findStationSequencesByCodes'
+  | 'searchDirectionalSchedules'
+  | 'findSegmentStops'
+  | 'findClassAvailability'
+  | 'findScheduleDetail'
+  | 'findSeatsForSchedule'
+>;
 
 function createHttpError(message: string, statusCode: number): Error & { statusCode: number } {
   const err = new Error(message) as Error & { statusCode: number };
@@ -17,12 +29,13 @@ function createHttpError(message: string, statusCode: number): Error & { statusC
 }
 
 export class CatalogService {
+  constructor(private readonly repo: CatalogRepoLike = mongoCatalogRepository) {}
   private stationsCache: { expiresAt: number; data: Awaited<ReturnType<CatalogService['fetchStationsUncached']>> } | null = null;
   private geoJsonCache: { expiresAt: number; data: Awaited<ReturnType<CatalogService['fetchCorridorGeoJsonUncached']>> } | null = null;
   private readonly cacheTtlMs = 60_000;
 
   private async fetchStationsUncached() {
-    const rows = await catalogRepository.findAllStations();
+    const rows = await this.repo.findAllStations();
     const stations = rows.map((r) => ({
       id: r.id,
       code: r.code,
@@ -65,7 +78,7 @@ export class CatalogService {
   }
 
   private async fetchCorridorGeoJsonUncached() {
-    const rows = await catalogRepository.findAllStations();
+    const rows = await this.repo.findAllStations();
     const stations: CorridorStationGeometry[] = rows.map((r) => ({
       code: r.code,
       name: r.name,
@@ -104,7 +117,7 @@ export class CatalogService {
 
   async getStationByCode(rawCode: string) {
     const code = rawCode.toUpperCase();
-    const found = await catalogRepository.findStationByCode(code);
+    const found = await this.repo.findStationByCode(code);
     if (!found) {
       throw createHttpError(`Station ${code} not found on MAHSR corridor`, 404);
     }
@@ -153,7 +166,7 @@ export class CatalogService {
       throw createHttpError('Origin and destination stations cannot be the same', 400);
     }
 
-    const foundStations = await catalogRepository.findStationSequencesByCodes(fromCode, toCode);
+    const foundStations = await this.repo.findStationSequencesByCodes(fromCode, toCode);
     const fromSt = foundStations.find((s) => s.code === fromCode);
     const toSt = foundStations.find((s) => s.code === toCode);
 
@@ -162,7 +175,7 @@ export class CatalogService {
     }
 
     const direction = toSt.sequence_order > fromSt.sequence_order ? 'NORTHBOUND' : 'SOUTHBOUND';
-    const schedules = await catalogRepository.searchDirectionalSchedules(
+    const schedules = await this.repo.searchDirectionalSchedules(
       fromSt.id,
       toSt.id,
       direction,
@@ -184,8 +197,8 @@ export class CatalogService {
         );
 
         const [stopsRows, availRows] = await Promise.all([
-          catalogRepository.findSegmentStops(row.schedule_id, row.from_seq, row.to_seq),
-          catalogRepository.findClassAvailability(
+          this.repo.findSegmentStops(row.schedule_id, row.from_seq, row.to_seq),
+          this.repo.findClassAvailability(
             row.schedule_id,
             travelDate,
             row.train_id,
@@ -263,7 +276,7 @@ export class CatalogService {
   }
 
   async getScheduleDetail(scheduleId: number) {
-    const found = await catalogRepository.findScheduleDetail(scheduleId);
+    const found = await this.repo.findScheduleDetail(scheduleId);
     if (!found) {
       throw createHttpError('Train schedule not found', 404);
     }
@@ -336,7 +349,7 @@ export class CatalogService {
     const to = typeof toCode === 'string' && toCode.trim() ? toCode.trim().toUpperCase() : undefined;
     const runMode = runModeRaw === 'SANDBOX' ? 'SANDBOX' : 'LIVE';
 
-    const found = await catalogRepository.findSeatsForSchedule(scheduleId, travelDate, from, to, runMode);
+    const found = await this.repo.findSeatsForSchedule(scheduleId, travelDate, from, to, runMode);
     if (!found) {
       throw createHttpError('Schedule not found', 404);
     }

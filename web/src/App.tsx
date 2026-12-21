@@ -2,8 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React, { Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { BrandLogo } from './components/BrandLogo';
+import { PassengerLayout } from './components/PassengerLayout';
 import { ShellLayout } from './components/ShellLayout';
 import { OperationsProvider, useOperations } from './context/OperationsContext';
+import { PassengerProvider, usePassenger } from './context/PassengerContext';
 import { LandingPage } from './pages/LandingPage';
 
 function lazyPage<K extends string>(
@@ -33,6 +35,18 @@ const SimulatorPage = lazyPage(() => import('./pages/SimulatorPage'), 'Simulator
 const TrainDetailPage = lazyPage(() => import('./pages/TrainDetailPage'), 'TrainDetailPage');
 const TrainsPage = lazyPage(() => import('./pages/TrainsPage'), 'TrainsPage');
 
+// Passenger Portal Pages
+const PassengerAuthPage = lazyPage(() => import('./pages/passenger/PassengerAuthPage'), 'PassengerAuthPage');
+const PassengerDashboardPage = lazyPage(() => import('./pages/passenger/PassengerDashboardPage'), 'PassengerDashboardPage');
+const PassengerSearchPage = lazyPage(() => import('./pages/passenger/PassengerSearchPage'), 'PassengerSearchPage');
+const PassengerSeatSelectionPage = lazyPage(() => import('./pages/passenger/PassengerSeatSelectionPage'), 'PassengerSeatSelectionPage');
+const PassengerBookingPage = lazyPage(() => import('./pages/passenger/PassengerBookingPage'), 'PassengerBookingPage');
+const PassengerBookingsPage = lazyPage(() => import('./pages/passenger/PassengerBookingsPage'), 'PassengerBookingsPage');
+const PassengerTicketWalletPage = lazyPage(() => import('./pages/passenger/PassengerTicketWalletPage'), 'PassengerTicketWalletPage');
+const PassengerJourneyTrackingPage = lazyPage(() => import('./pages/passenger/PassengerJourneyTrackingPage'), 'PassengerJourneyTrackingPage');
+const PassengerNotificationsPage = lazyPage(() => import('./pages/passenger/PassengerNotificationsPage'), 'PassengerNotificationsPage');
+const PassengerProfilePage = lazyPage(() => import('./pages/passenger/PassengerProfilePage'), 'PassengerProfilePage');
+
 const RouteLoader: React.FC = () => (
   <div className="ops-hydrate-shell" style={{ minHeight: '60vh' }}>
     <div className="ops-hydrate-card">
@@ -51,6 +65,37 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+const PassengerProtectedShell: React.FC = () => {
+  const { isHydrating, token, user } = usePassenger();
+  if (isHydrating) {
+    return <RouteLoader />;
+  }
+  if (!token || !user) {
+    return <Navigate to="/passenger/login" replace />;
+  }
+  return <PassengerLayout />;
+};
+
+const PassengerAppRoutes: React.FC = () => (
+  <PassengerProvider>
+    <Routes>
+      <Route path="login" element={<PassengerAuthPage />} />
+      <Route element={<PassengerProtectedShell />}>
+        <Route index element={<PassengerDashboardPage />} />
+        <Route path="search" element={<PassengerSearchPage />} />
+        <Route path="trains/:scheduleId" element={<PassengerSeatSelectionPage />} />
+        <Route path="booking/:scheduleId" element={<PassengerBookingPage />} />
+        <Route path="bookings" element={<PassengerBookingsPage />} />
+        <Route path="tickets/:bookingId" element={<PassengerTicketWalletPage />} />
+        <Route path="journey/:bookingId" element={<PassengerJourneyTrackingPage />} />
+        <Route path="notifications" element={<PassengerNotificationsPage />} />
+        <Route path="profile" element={<PassengerProfilePage />} />
+        <Route path="*" element={<Navigate to="/passenger" replace />} />
+      </Route>
+    </Routes>
+  </PassengerProvider>
+);
 
 const AppRoutes: React.FC = () => {
   const { isHydrating, token, user, accessDenied } = useOperations();
@@ -117,6 +162,7 @@ export const App: React.FC = () => {
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/track/:token" element={<PublicTrackPage />} />
+              <Route path="/passenger/*" element={<PassengerAppRoutes />} />
               <Route path="*" element={<AppRoutes />} />
             </Routes>
           </Suspense>

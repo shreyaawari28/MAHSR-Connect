@@ -22,7 +22,7 @@
   },
   "scripts": {
     "build": "node ./scripts/build.mjs",
-    "typecheck": "tsc -p tsconfig.cjs.json --noEmit"
+    "typecheck": "node ./scripts/build.mjs --typecheck"
   },
   "dependencies": {
     "zod": "^3.24.2"

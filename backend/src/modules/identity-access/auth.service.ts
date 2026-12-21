@@ -9,7 +9,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import { env } from '../../config/env';
 import { signAuthToken } from '../../middleware/auth';
-import { AuthRepository, authRepository } from './auth.repository';
+import { mongoAuthRepository } from './auth.mongo.repository';
 
 export const OTP_EXPIRY_SECONDS = 300;
 export const OTP_RESEND_COOLDOWN_SECONDS = 60;
@@ -75,7 +75,7 @@ function hashEmailOtpCode(email: string, otp: string): string {
 
 /** Handles passenger registration, login, guest creation, preferences, and phone OTP auth. */
 export class AuthService {
-  constructor(private readonly repo: AuthRepository = authRepository) {}
+  constructor(private readonly repo = mongoAuthRepository) {}
 
   async findOrCreatePhoneUserSession(params: {
     phone: string;

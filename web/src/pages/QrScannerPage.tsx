@@ -104,6 +104,7 @@ export const QrScannerPage: React.FC = () => {
     'standby' | 'initializing' | 'scanning' | 'holding' | 'error'
   >('standby');
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [streamResolution, setStreamResolution] = useState<string>('');
   const [decoderEngine, setDecoderEngine] = useState<string>('');
   const [lastResult, setLastResult] = useState<GateScanResponse | null>(null);
@@ -768,6 +769,64 @@ export const QrScannerPage: React.FC = () => {
               </button>
             )}
           </div>
+
+          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+              <strong>Method 2 — QR Image Upload:</strong> Upload a downloaded PNG/JPG/WebP QR ticket
+            </div>
+            <input
+              type="file"
+              accept="image/*"
+              aria-label="Upload QR Ticket Image"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (!file) return;
+                setUploadError(null);
+                const img = new Image();
+                const url = URL.createObjectURL(file);
+                img.onload = () => {
+                  try {
+                    const c = document.createElement('canvas');
+                    c.width = img.naturalWidth;
+                    c.height = img.naturalHeight;
+                    const ctx = c.getContext('2d');
+                    if (!ctx) throw new Error('Canvas unavailable');
+                    ctx.drawImage(img, 0, 0);
+                    const decoded = tryJsQrDecode(c, ctx, true);
+                    if (decoded) {
+                      setDecoderEngine('Image Upload');
+                      scanMutation.mutate({ qrPayload: decoded });
+                    } else if (zxReaderRef.current) {
+                      try {
+                        const zxRes = zxReaderRef.current.decodeFromCanvas(c);
+                        setDecoderEngine('Image Upload');
+                        scanMutation.mutate({ qrPayload: zxRes.getText() });
+                      } catch {
+                        setUploadError('No valid QR code found in the uploaded image.');
+                      }
+                    } else {
+                      setUploadError('No valid QR code found in the uploaded image.');
+                    }
+                  } finally {
+                    URL.revokeObjectURL(url);
+                  }
+                };
+                img.onerror = () => {
+                  URL.revokeObjectURL(url);
+                  setUploadError('Could not read the selected image file.');
+                };
+                img.src = url;
+              }}
+              style={{ fontSize: 12.5 }}
+            />
+          </div>
+          {uploadError ? (
+            <div className="banner banner-error" style={{ marginTop: 8 }}>
+              <AlertTriangle size={16} />
+              <span>{uploadError}</span>
+            </div>
+          ) : null}
         </div>
 
         {/* Manual QR / Booking Ref Fallback */}

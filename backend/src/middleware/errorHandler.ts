@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { env } from '../config/env';
+import { translateMongoError } from '../db/mongoErrors';
 import { JourneyTransitionError } from '../modules/journey-lifecycle';
 
 function isZodError(err: unknown): err is ZodError {
@@ -40,6 +41,19 @@ export function errorHandler(
     res.status(409).json({
       error: 'Resource conflict detected on concurrent update',
       code: 'CONFLICT',
+    });
+    return;
+  }
+
+  const mongoTranslated = translateMongoError(err);
+  if (mongoTranslated) {
+    if (mongoTranslated.statusCode >= 500) {
+      console.error('[API Mongo Error]', mongoTranslated.code, mongoTranslated.message);
+    }
+    res.status(mongoTranslated.statusCode).json({
+      error: mongoTranslated.message,
+      code: mongoTranslated.code,
+      ...(mongoTranslated.details ? { details: mongoTranslated.details } : {}),
     });
     return;
   }

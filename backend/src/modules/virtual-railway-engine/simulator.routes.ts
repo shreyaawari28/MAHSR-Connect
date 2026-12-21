@@ -15,8 +15,8 @@ import { RunMode } from '@pravaha/contracts';
 import { Router } from 'express';
 import { requireAuth, requireOperations } from '../../middleware/auth';
 import { requireIntParam } from '../../middleware/validateParams';
-import { getEnvironmentActiveDate } from './trainRunStore';
-import { RunScopeOptions, trainSimulator } from './trainSimulator';
+import { mongoTrainSimulator as trainSimulator } from './trainSimulator.mongo';
+import { RunScopeOptions } from './trainSimulator';
 
 const router = Router();
 
@@ -102,7 +102,7 @@ router.get('/runs', async (req, res, next) => {
     const runDate =
       typeof req.query.runDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.runDate)
         ? req.query.runDate
-        : await getEnvironmentActiveDate(runMode);
+        : (await trainSimulator.getClock(runMode)).activeRunDate;
     const runs = await trainSimulator.listRunsForDate(runDate, runMode);
     res.json({ runDate, runMode, telemetrySource: 'VIRTUAL_ENGINE', isSimulated: true, runs });
   } catch (err) {
